@@ -1,12 +1,52 @@
 import { useState, useEffect } from 'react'
+import { authSchema } from '@/schemas/authSchema'
 import InputField from '../components/InputField'
 import Button from '../components/Button'
+import useAuthStore from '@/stores/authStore'
 
 export default function LoginFlow({ onLoginComplete }) {
   const [phase, setPhase] = useState('initial') // initial -> visible -> animate -> done
+  
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  const [isLoading, setIsLoading] = useState(false)
+  const [captchaInput, setCaptchaInput] = useState('')
+  const [captchaImage, setCaptchaImage] = useState('')
+  const [validationErrors, setValidationErrors] = useState({})
+
+  const { 
+    fetchCaptcha, 
+    login, 
+    isLoginLoading,    
+    isCaptchaLoading, 
+    error,
+    captchaError, 
+    setError 
+  } = useAuthStore()
+
+  const loadCaptcha = async () => {
+    const code = await fetchCaptcha()
+    if (code) {
+      setCaptchaImage(code)
+    }
+  }
+
+  const handleInputChange = (field, value) => {
+    // update state value
+    if (field === 'username') setUsername(value)
+    if (field === 'password') setPassword(value)
+    if (field === 'captcha') setCaptchaInput(value)
+
+    // clear error (only if that field currently has an error)
+    if (validationErrors[field]) {
+      setValidationErrors((prev) => ({
+        ...prev,
+        [field]: undefined // reset this field error to undefined
+      }))
+    }
+    
+    // clear global error (red box) if user starts typing
+    if (error) setError(null)
+  }
 
   useEffect(() => {
     // Phase 1: Content becomes visible
@@ -16,7 +56,10 @@ export default function LoginFlow({ onLoginComplete }) {
     const animateTimer = setTimeout(() => setPhase('animate'), 2000)
 
     // Phase 3: Animation complete
-    const doneTimer = setTimeout(() => setPhase('done'), 2800)
+    const doneTimer = setTimeout(() => {
+      setPhase('done') 
+      loadCaptcha()  
+    },2800)
 
     return () => {
       clearTimeout(visibleTimer)
@@ -28,19 +71,43 @@ export default function LoginFlow({ onLoginComplete }) {
   const handleTap = () => {
     if (phase === 'visible') {
       setPhase('animate')
-      setTimeout(() => setPhase('done'), 800)
+      setTimeout(() => {
+        setPhase('done')
+        loadCaptcha()
+      }, 800)
     }
   }
 
   const isAnimating = phase === 'animate' || phase === 'done'
 
-  const handleLogin = () => {
-    setIsLoading(true)
-    // Simulate login delay
-    setTimeout(() => {
-      setIsLoading(false)
-      onLoginComplete?.()
-    }, 1000)
+  const handleLogin = async () => {
+    setValidationErrors({})
+    setError(null)
+
+    const validationResult = authSchema.safeParse({
+      username,
+      password,
+      captcha: captchaInput
+    })
+
+    if(!validationResult.success) {
+      const formattedErrors = validationResult.error.format()
+      setValidationErrors({
+        username: formattedErrors.username?._errors[0],
+        password: formattedErrors.password?._errors[0],
+        captcha: formattedErrors.captcha?._errors[0]
+      })
+      return
+    }
+    
+    const userData = await login(username, password, captchaInput)
+
+    if (userData) {
+      onLoginComplete?.(userData)
+    } else {
+      loadCaptcha()
+      setCaptchaInput('')
+    }
   }
 
   return (
@@ -96,19 +163,28 @@ export default function LoginFlow({ onLoginComplete }) {
             MASUK MENGGUNAKAN USERNAME DAN KATA SANDI YANG TELAH TERDAFTAR
           </p>
 
+          {/* Error Box */}
+          {error && (
+            <div className="mt-4 p-3 bg-red-100 text-red-600 text-xs font-bold rounded-lg border border-red-200">
+                {error}
+            </div>
+          )}
+
           <div className="flex flex-col gap-[1rem] mt-[1.25rem]">
             <InputField
               label="USERNAME / EMAIL"
               placeholder="Masukkan email anda"
               value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              onChange={(e) => handleInputChange('username', e.target.value)}
+              error={validationErrors.username}
             />
             <InputField
               label="KATA SANDI"
               type="password"
               placeholder="••••••"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => handleInputChange('password', e.target.value)}
+              error={validationErrors.password}
             />
 
             {/* Captcha */}
@@ -116,14 +192,75 @@ export default function LoginFlow({ onLoginComplete }) {
               <label className="font-['Inter'] font-bold text-[0.625rem] text-[#8f9395]">
                 VERIFIKASI KEAMANAN
               </label>
-              <div className="flex gap-[0.5rem] items-stretch h-[2.75rem]">
-                <div className="flex-1 flex items-center border border-[#d9d9d9] rounded-[0.5rem] px-[1rem] bg-[#f4f4f4]">
-                  <span className="font-['Montserrat'] font-bold italic text-[0.75rem] text-[#004c98] line-through">
-                    JR7X2
-                  </span>
+
+              {/* Captcha Input */}
+              <InputField 
+                placeholder="Ketik kode di bawah ini..." 
+                value={captchaInput}
+                onChange={(e) => handleInputChange('captcha', e.target.value)}
+                error={validationErrors.captcha}
+              />
+
+              {/* Captcha Image */}
+              <div className="flex gap-[0.5rem] h-[3.5rem]">
+                <div 
+                  className="flex-1 relative flex items-center justify-center border-2 border-[#d9d9d9] rounded-[0.5rem] overflow-hidden select-none"
+                  style={{
+                    backgroundImage: 'repeating-linear-gradient(45deg, #f0f0f0 25%, transparent 25%, transparent 50%, #f0f0f0 50%, #f0f0f0 75%, transparent 75%, transparent)',
+                    backgroundSize: '10px 10px'
+                  }}
+                >
+                  {/* Captcha Loading Condition */}
+                  {isCaptchaLoading ? (
+                      <span className="text-xs text-gray-400 font-mono animate-pulse">Memproses...</span>
+                  ) : captchaError ? (
+                      <span className="text-xs text-red-500 font-bold text-center px-2 leading-tight">
+                        {captchaError}
+                        <br/>
+                        <span className="text-[0.5rem] font-normal text-gray-500">(Klik tombol refresh)</span>
+                      </span>
+                  ) : captchaImage ? (
+                      <span 
+                        className="font-mono font-black text-[1.5rem] text-[#004c98] tracking-[0.3em] italic"
+                        style={{
+                          textShadow: '2px 2px 0px rgba(0,0,0,0.1)',
+                          transform: 'skewX(-10deg) rotate(-2deg)', 
+                          filter: 'blur(0.4px)', 
+                          textDecoration: 'line-through' 
+                        }}
+                      >
+                        {captchaImage}
+                      </span>
+                  ) : (
+                      <span className="text-xs text-gray-400 font-mono animate-pulse">Loading Kode...</span>
+                  )}
                 </div>
-                <button className="px-[1rem] bg-[#e0e1e1] text-[#8f9395] border border-[#e0e1e1] rounded-[0.5rem] font-['Inter'] font-semibold text-[0.625rem] tracking-[-0.00125rem]">
-                  KODE
+                
+                {/* Refresh Button (has its own loading state) */}
+                <button 
+                    onClick={loadCaptcha}
+                    type="button"
+                    disabled={isCaptchaLoading} // disable only during refresh
+                    className={`
+                      w-[3.5rem] flex items-center justify-center border border-[#e0e1e1] rounded-[0.5rem] transition-all
+                      ${isCaptchaLoading 
+                          ? 'bg-gray-200 text-gray-400 cursor-not-allowed' // gray when loading
+                          : 'bg-[#004c98] text-[#8f9395] hover:bg-gray-300 active:scale-95' // Normal State
+                      }
+                    `}
+                    title="Ganti Kode"
+                >
+                   {/* Rotate Icon if Loading */}
+                   <svg 
+                      xmlns="http://www.w3.org/2000/svg" 
+                      width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+                      className={isCaptchaLoading ? 'animate-spin' : ''}
+                   >
+                     <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                     <path d="M3 3v5h5"/>
+                     <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                     <path d="M16 21h5v-5"/>
+                   </svg>
                 </button>
               </div>
             </div>
@@ -137,9 +274,9 @@ export default function LoginFlow({ onLoginComplete }) {
               size="md"
               fullWidth
               onClick={handleLogin}
-              disabled={isLoading}
+              disabled={isLoginLoading} // disable only during login
             >
-              {isLoading ? 'MEMPROSES...' : 'MASUK KE AKUN'}
+              {isLoginLoading ? 'MEMPROSES...' : 'MASUK KE AKUN'}
             </Button>
           </div>
 

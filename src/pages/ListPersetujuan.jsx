@@ -77,7 +77,7 @@ function formatDate(date) {
   return `${day}/${month}/${year}`
 }
 
-export default function ListPersetujuan({ onViewCase, onLogout }) {
+export default function ListPersetujuan({ onViewCase, onLogout, user }) {
   // Search state
   const [searchValue, setSearchValue] = useState('')
 
@@ -154,6 +154,8 @@ export default function ListPersetujuan({ onViewCase, onLogout }) {
 
     return true
   })
+
+  const displayUserName = user?.USER_NAME || user?.LOGIN || 'User'
 
   return (
     <div className="min-h-screen bg-[#f2f5ff]">
@@ -253,8 +255,8 @@ export default function ListPersetujuan({ onViewCase, onLogout }) {
         isOpen={isMenuOpen}
         onClose={() => setIsMenuOpen(false)}
         onMenuItemClick={handleMenuItemClick}
-        userName="John Doe"
-        userRole="KABAG"
+        userName={displayUserName}
+        userRole={user?.LEVEL_KANTOR}
       />
 
       {/* Notification Panel */}
