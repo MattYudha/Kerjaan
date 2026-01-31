@@ -88,7 +88,7 @@ const useAuthStore = create(
                         const attrRes = await authApi.getUserAttribute(username, captchaSessionId)
                         const userData = attrRes.data?.SSO_SES_LOGIN?.[0]
                         
-                        // check 3: user profile data availability
+                        // user profile data availability
                         if (userData) {
                             set({
                                 user: userData,
@@ -105,8 +105,7 @@ const useAuthStore = create(
                             return false
                         }
                     } else {
-                        // check 4: handle failed login attempt (wrong password or captcha)
-                        // force a generic friendly error message
+                        // handle failed login attempt (wrong password or captcha)
                         set({ 
                             user: null, 
                             isAuthenticated: false, 
