@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
-import authApi from '@/services/api/authApi'
+import authApi from '../services/api/authApi'
 
 const useAuthStore = create(
     persist(
@@ -23,6 +23,7 @@ const useAuthStore = create(
                     const randomSessionId = 'sess_' + Math.random().toString(36).slice(2, 10) + Date.now()
                     const response = await authApi.getCaptcha(randomSessionId)
                     const result = response.data?.SSO_SES_LOGIN?.[0]
+
 
                     if (result?.MODE === 'OK') {
                         set({

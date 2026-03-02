@@ -23,6 +23,7 @@ export default defineConfig(({ mode }) => {
           target: env.VITE_API_TARGET, 
           changeOrigin: true, // trick the server to think the request comes from its own domain
           secure: false, // ignore ssl/https errors
+          rewrite: (path) => path.replace(/^\/dev/, '')
         }
       }
     }

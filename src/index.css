@@ -1,9 +1,27 @@
+/* import inter font weights from google fonts */
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap');
+
+/* set cascade layers. tailwind utilities must go last to win the specificity battle */
+@layer theme, base, primereact, components, utilities;
+
 @import "tailwindcss";
 
+/* wrap primereact in its own layer so tailwind utility classes can easily override it */
+@layer primereact {
+  @import "primereact/resources/themes/lara-light-blue/theme.css";
+  @import "primereact/resources/primereact.min.css";
+  @import "primeicons/primeicons.css";
+}
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
 :root {
+  --font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
   font-family: 'Inter', system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
-  font-weight: 400;
+  font-weight: 400; /* default weight */
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -12,12 +30,17 @@
 
 body {
   margin: 0;
-  min-width: 320px;
-  min-height: 100vh;
   background-color: #f2f5ff;
+  font-family: var(--font-sans); 
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Splash screen animation - one continuous flow */
+input, button, textarea, select {
+  font-family: inherit;
+}
+
+/* splash screen animations (smooth continuous flow) */
 @keyframes splash-fade-in {
   0% {
     opacity: 0;

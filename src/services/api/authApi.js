@@ -1,10 +1,10 @@
-import apiClient from '@/services/lib/axios'
+import apiClient from "../lib/axios"
 
 const endpoint = 'WS_JServices.ashx'
 const category = 'SSO_SES_LOGIN'
 const serverIP = '127.0.0.1'
 
-export const authApi = {
+const authApi = {
     getCaptcha: (sessionKeys) => {
         return apiClient.post(endpoint, {
             Cat:category,

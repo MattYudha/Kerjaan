@@ -1,23 +1,29 @@
-// simple event bus (observer pattern)
-const listeners = [];
+// set to keep track of all active toast listeners
+const listeners = new Set()
+
+// counter to generate unique ids for each toast
+let idCounter = 0
+
+// internal helper to fire off the toast events
+const emit = (type, message, summary) => {
+  const id = ++idCounter
+  const newToast = { id, type, message, summary }
+  
+  // broadcast the new toast to everyone listening (usually just the toast ui component)
+  listeners.forEach((listener) => listener(newToast))
+}
 
 export const toast = {
-  // ui components will subscribe here
+  success: (message, summary = 'Berhasil') => emit('success', message, summary),
+  error: (message, summary = 'Terjadi Kesalahan') => emit('error', message, summary),
+  info: (message, summary = 'Informasi') => emit('info', message, summary),
+  warn: (message, summary = 'Peringatan') => emit('warning', message, summary),
+
+  // let components subscribe to toast events
   subscribe: (listener) => {
-    listeners.push(listener);
-    return () => {
-      const index = listeners.indexOf(listener);
-      if (index > -1) listeners.splice(index, 1);
-    };
-  },
-
-  // function to emit signals (can be called from anywhere)
-  emit: (message, type) => {
-    listeners.forEach((listener) => listener({ message, type, id: Date.now() }));
-  },
-
-  // shortcuts for easier calling
-  success: (msg) => toast.emit(msg, 'success'),
-  error: (msg) => toast.emit(msg, 'error'),
-  info: (msg) => toast.emit(msg, 'info'),
-};
+    listeners.add(listener)
+    
+    // return a cleanup function to unsubscribe when unmounting
+    return () => listeners.delete(listener)
+  }
+}

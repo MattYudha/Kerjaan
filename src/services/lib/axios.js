@@ -1,6 +1,7 @@
 import axios from 'axios'
-import env from '@/utils/env'
-import useAuthStore from '@/stores/authStore'
+import env from '../../utils/env'
+
+import useAuthStore from '../../stores/authStore'
 
 const apiClient = axios.create({
     baseURL: env.VITE_SERVER_API_URL,
