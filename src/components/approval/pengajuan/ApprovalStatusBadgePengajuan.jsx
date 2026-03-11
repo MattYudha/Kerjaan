@@ -1,8 +1,8 @@
 import { TbStack2 } from 'react-icons/tb'
 
 export default function ApprovalStatusBadgePengajuan({ 
-  status = 'Proses Verifikasi JRCare',
-  subStatus = 'Pengajuan Selain Penerbitan Surat Jaminan'
+  statusProsesDesc = 'Proses Verifikasi JRCare',
+  tindakLanjut = 'Pengajuan Selain Penerbitan Surat Jaminan',
 }) {
   return (
     <div className="bg-[#004c98] rounded-[1rem] p-[1rem] flex items-center gap-[1rem] shadow-[0_0.25rem_0.75rem_rgba(0,0,0,0.1)]">
@@ -21,11 +21,11 @@ export default function ApprovalStatusBadgePengajuan({
         
         {/* the actual status title */}
         <span className="font-bold text-[1rem] text-white leading-tight">
-          {status}
+          {statusProsesDesc}
         </span>
-        {subStatus && (
+        {tindakLanjut && (
           <span className="font-medium text-[0.775rem] text-white/90 mt-[0.25rem] leading-tight">
-            {subStatus}
+            {tindakLanjut}
           </span>
         )}
       </div>

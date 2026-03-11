@@ -1,9 +1,11 @@
 import { Accordion, AccordionTab } from 'primereact/accordion'
-import { FaCheck, FaRegPaperPlane } from 'react-icons/fa'
+import { FaRegPaperPlane } from 'react-icons/fa'
+import { TbUserFilled } from 'react-icons/tb'
 
-import { DUMMY_ITEMS_DISPOSISI } from '../../services/data/dummyData'
+// import helpers
+import { formatDateTime } from '../../utils/helpers';
 
-export default function DisposisiCard({ items = DUMMY_ITEMS_DISPOSISI }) {
+export default function DisposisiCard({ data = [] }) {
 
   // custom header for the accordion
   const headerTemplate = (
@@ -16,30 +18,6 @@ export default function DisposisiCard({ items = DUMMY_ITEMS_DISPOSISI }) {
       </span>
     </div>
   )
-
-  // render icon based on specific status
-  const renderStatusIcon = (status) => {
-    switch (status) {
-      case 'completed':
-        return (
-          <div className="w-[1rem] h-[1rem] rounded-full bg-[#084D8B] flex items-center justify-center z-10 relative outline-[3px] outline-[#f0f5fa]">
-            <FaCheck className="w-[0.625rem] h-[0.625rem] text-white" />
-          </div>
-        )
-      case 'current':
-        return (
-          <div className="w-[1rem] h-[1rem] rounded-full bg-white border-[2px] border-[#084D8B] flex items-center justify-center z-10 relative outline-[3px] outline-[#f0f5fa]">
-            <div className="w-[0.375rem] h-[0.375rem] rounded-full bg-[#084D8B]" />
-          </div>
-        )
-      default:
-        return (
-          <div className="w-[1rem] h-[1rem] rounded-full bg-white border-[2px] border-[#a7aaac] flex items-center justify-center z-10 relative outline-[3px] outline-[#f0f5fa]">
-            <div className="w-[0.375rem] h-[0.375rem] rounded-full bg-[#a7aaac]" />
-          </div>
-        )
-    }
-  }
 
   return (
     <div className="bg-white rounded-[1rem] shadow-[0_0.25rem_0.75rem_rgba(0,0,0,0.05)] overflow-hidden">
@@ -58,14 +36,14 @@ export default function DisposisiCard({ items = DUMMY_ITEMS_DISPOSISI }) {
           }}
         >
           {/* disposition list container */}
-          <div className="bg-[#f0f5fa] rounded-[0.5rem] p-[0.6rem] shadow-inner">
+          <div className="bg-[#F2F5FF] rounded-[0.5rem] p-[0.6rem] shadow-inner">
             
-            {items.map((item, index) => {
-              const isLast = index === items.length - 1
+            {data.map((item, index) => {
+              const isLast = index === item.length - 1
               const isCompleted = item.status === 'completed'
 
               return (
-                <div key={item.id} className="relative pl-[2rem] pb-[1.25rem] last:pb-0">
+                <div key={index} className="relative pl-[2rem] pb-[1.25rem] last:pb-0">
                   
                   {/* vertical connecting line */}
                   {!isLast && (
@@ -78,7 +56,9 @@ export default function DisposisiCard({ items = DUMMY_ITEMS_DISPOSISI }) {
 
                   {/* status icon display */}
                   <div className="absolute left-0 top-[0.125rem]">
-                    {renderStatusIcon(item.status)}
+                    <div className="w-[1rem] h-[1rem] rounded-full bg-[#084D8B] flex items-center justify-center z-10 relative outline-[3px] outline-[#f0f5fa]">
+                      <TbUserFilled className="w-[0.625rem] h-[0.625rem] text-white" />
+                    </div>
                   </div>
 
                   {/* text content section */}
@@ -88,11 +68,11 @@ export default function DisposisiCard({ items = DUMMY_ITEMS_DISPOSISI }) {
                         {item.role}{' '}
                       </span>
                       <span className={`font-bold ${item.status === 'pending' ? 'text-[#a7aaac]' : 'text-[#323638]'}`}>
-                        {item.action}
+                        {item.msg}
                       </span>
                     </div>
                     <span className="font-medium text-[0.75rem] text-[#8f9395]">
-                      {item.date}
+                      {formatDateTime(item.date)}
                     </span>
                   </div>
 

@@ -7,13 +7,13 @@ import CideraDescriptionBadge from '../../global/CideraDescriptionBadge'
 import CustomCheckbox from '../../global/CustomCheckbox'
 
 export default function OtorisasiCaseCardRegister({
-  registerId,
-  name,
+  noRegister,
+  namaKorban,
   type = 'LL', 
-  jenisTL = '-', 
+  tindakLanjut = '-', 
   tglKejadian,
   tglTindakLanjut,
-  statusDesc,
+  statusProsesDesc,
   onProsesClick, 
   onViewClick,   
   onDokumenRegisterClick,
@@ -25,7 +25,7 @@ export default function OtorisasiCaseCardRegister({
   const isLL = type === 'LL'
   
   // check if status is done to update the styling
-  const isSelesai = statusDesc?.toLowerCase() === 'selesai'
+  const isSelesai = statusProsesDesc?.toLowerCase() === 'selesai'
 
   return (
     <div className="bg-white rounded-[1rem] shadow-sm border-l-[6px] border-[#004c98] overflow-hidden p-4 flex flex-col gap-[0.575rem] relative hover:shadow-[0_0.25rem_0.75rem_rgba(0,0,0,0.05)] transition-shadow">
@@ -33,7 +33,7 @@ export default function OtorisasiCaseCardRegister({
       {/* top section with id and type badge */}
       <div className="flex justify-between items-center">
         <Badge className='font-medium'>
-          {registerId}
+          {noRegister}
         </Badge>
         
         {/* background color depends on the type */}
@@ -46,11 +46,11 @@ export default function OtorisasiCaseCardRegister({
           <CideraDescriptionBadge variant={isLL ? "info" : "danger"}>
             {type}
           </CideraDescriptionBadge>
-          <div>{name}</div>
+          <div>{namaKorban}</div>
         </h3>
         
         <p className="italic font-medium text-[0.875rem] text-[#a7aaac]">
-          Jenis TL: {jenisTL}
+          Jenis TL: {tindakLanjut}
         </p>
       </div>
 
@@ -79,7 +79,7 @@ export default function OtorisasiCaseCardRegister({
         align="left"
         variant={isSelesai ? 'success' : 'info'}
       >
-        <strong>{statusDesc}</strong>
+        <strong>{statusProsesDesc}</strong>
       </Badge>
       
 

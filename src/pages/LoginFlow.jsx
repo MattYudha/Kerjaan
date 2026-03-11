@@ -17,44 +17,41 @@ import Badge from '../components/global/Badge'
 import VerificationOverlay from '../components/global/VerificationOverlay'
 import { TbCircleCheck } from 'react-icons/tb'
 
-
 export default function LoginFlow({ onLoginComplete }) {
-  // animation phases: initial -> visible -> animate -> done
   const [phase, setPhase] = useState('initial') 
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [captchaInput, setCaptchaInput] = useState('')
   const [captchaImage, setCaptchaImage] = useState('')
   const [validationErrors, setValidationErrors] = useState({})
-
-  // state to control the visibility of the verification overlay slider
+  const [isCaptchaLoading, setIsCaptchaLoading] = useState(false)
+  const [captchaError, setCaptchaError] = useState(null)
   const [showVerification, setShowVerification] = useState(false)
 
   const { 
-    fetchCaptcha, 
     login, 
     isLoginLoading,    
-    isCaptchaLoading, 
     error,
-    captchaError, 
     setError 
   } = useAuthStore()
 
-  // fetch and set the captcha image code
-  const loadCaptcha = async () => {
-    const code = await fetchCaptcha()
-    if (code) {
-      setCaptchaImage(code)
-    }
+  // fake captcha
+  const loadCaptcha = () => {
+    setIsCaptchaLoading(true)
+    setCaptchaError(null)
+    
+    setTimeout(() => {
+      const randomText = Math.random().toString(36).substring(2, 7).toUpperCase()      
+      setCaptchaImage(randomText)
+      setIsCaptchaLoading(false)
+    }, 500)
   }
 
-  // handle typing in the inputs and clear errors on the fly
   const handleInputChange = (field, value) => {
     if (field === 'username') setUsername(value)
     if (field === 'password') setPassword(value)
     if (field === 'captcha') setCaptchaInput(value)
 
-    // clear the specific field error once the user starts typing again
     if (validationErrors[field]) {
       setValidationErrors((prev) => ({
         ...prev,
@@ -62,21 +59,16 @@ export default function LoginFlow({ onLoginComplete }) {
       }))
     }
     
-    // clear global auth errors too
     if (error) setError(null)
   }
 
-  // sequence the startup animations using timers
   useEffect(() => {
     const visibleTimer = setTimeout(() => setPhase('visible'), 100)
     const animateTimer = setTimeout(() => setPhase('animate'), 2000)
     const doneTimer = setTimeout(() => {
       setPhase('done') 
-      // load captcha right when the animation finishes
       loadCaptcha()  
     }, 2800)
-
-    // cleanup timers on unmount to prevent memory leaks
     return () => {
       clearTimeout(visibleTimer)
       clearTimeout(animateTimer)
@@ -85,7 +77,6 @@ export default function LoginFlow({ onLoginComplete }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // allow user to skip the initial waiting period by tapping the screen
   const handleTap = () => {
     if (phase === 'visible') {
       setPhase('animate')
@@ -99,18 +90,14 @@ export default function LoginFlow({ onLoginComplete }) {
   const isAnimating = phase === 'animate' || phase === 'done'
 
   const handleLogin = async () => {
-    // reset previous errors before we validate again
     setValidationErrors({})
     setError(null)
-
-    // run the inputs against our zod schema
     const validationResult = authSchema.safeParse({
       username,
       password,
       captcha: captchaInput
     })
 
-    // if validation fails, map the errors to our state and stop the login process
     if(!validationResult.success) {
       const formattedErrors = validationResult.error.format()
       setValidationErrors({
@@ -121,19 +108,15 @@ export default function LoginFlow({ onLoginComplete }) {
       return
     }
     
-    // validation passed, show the loading overlay
     setShowVerification(true)
 
-    // fire off the actual login request
-    const userData = await login(username, password, captchaInput)
+    const userData = await login(username, password)
 
     if (userData) {
-      // success, pass the data up to the parent
       onLoginComplete?.(userData)
     } else {
-      // login failed, hide overlay, refresh captcha, and clear the input so user can try again
       setShowVerification(false)
-      loadCaptcha()
+      loadCaptcha() 
       setCaptchaInput('')
     }
   }
@@ -191,14 +174,14 @@ export default function LoginFlow({ onLoginComplete }) {
 
           {/* error box where props from auth store */}
           {error && (
-            <Badge variant='danger' className='mt-4'>
+            <Badge variant='danger' className='mt-4' width='full' align='left'>
               <strong>{error}</strong>
             </Badge>
           )}
           <div className="flex flex-col gap-[1rem] mt-[1.25rem]">
             <InputField
               label="USERNAME / EMAIL"
-              placeholder="Masukkan email anda"
+              placeholder="Masukkan username anda"
               value={username}
               onChange={(e) => handleInputChange('username', e.target.value)}
               error={validationErrors.username}
@@ -206,7 +189,7 @@ export default function LoginFlow({ onLoginComplete }) {
             <InputField
               label="KATA SANDI"
               type="password"
-              placeholder="••••••"
+              placeholder="••••••••"
               value={password}
               onChange={(e) => handleInputChange('password', e.target.value)}
               error={validationErrors.password}

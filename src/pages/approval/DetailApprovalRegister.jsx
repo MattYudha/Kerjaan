@@ -1,4 +1,4 @@
-import { useLayoutEffect, useContext, useState } from 'react'
+import { useLayoutEffect, useContext, useState, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 // import router path
@@ -22,9 +22,11 @@ import Button from '../../components/global/Button'
 // import toast
 import { toast } from '../../utils/toast'
 
-export default function DetailApprovalRegister({ caseData }) {
-  const[showModal, setShowModal] = useState(false)
-  
+// import store
+import useApprovalStore from '../../stores/approvalStore'
+import useAuthStore from '../../stores/authStore'
+
+export default function DetailApprovalRegister({}) {
   // -- start of header setup
   const { updateHeader } = useContext(LayoutContext)
   useLayoutEffect(() => {
@@ -34,84 +36,200 @@ export default function DetailApprovalRegister({ caseData }) {
     )
   }, [updateHeader])
   // -- end of header setup
+  
+  const[showModal, setShowModal] = useState(false)
+  const[isPageLoading, setIsPageLoading] = useState(true)
+  const [formDataToSubmit, setFormDataToSubmit] = useState(null)
 
-  const navigate = useNavigate();
-  const location = useLocation();
+  const { user } = useAuthStore()
+  const navigate = useNavigate()
+  const location = useLocation()
 
-  const routerState = location.state.caseData || {}
-  const showProses = routerState.showProses 
+  const caseData = location.state.caseData || {}
+  const showProses = caseData.statusProses === 'SA' ? true : false 
 
-  // fallback/default case data just in case nothing is passed in as props
-  const data = caseData || {
-    registerId: '0100-2025-001372',
-    date: '20/01/25',
-    registerType: 'Register Santunan',
-    name: 'MUHAMMAD ABDUL HARIS',
-    paymentType: 'Reimbursement',
-    caseType: 'LL',
-    status: 'Sub Pre-Verifikasi Korban',
-    kejadian: {
-      noLp: 'LP/B/241/1/2025',
-      wilayah: 'JAKARTA BARAT',
-      tkp: 'JL. LETJEN S. PARMAN, PALMERAH'
-    },
-    korban: {
-      nik: '3174092104950001',
-      usia: '29 TAHUN',
-      pekerjaan: 'KARYAWAN'
-    },
-    perawatan: {
-      namaFaskes: 'RS SUMBER WARAS JAKARTA'
+  const {
+    fetchDataApprove, dataApprove,
+    fetchDetailResumeTL, dataResumeTL,
+    fetchDetailCurrentPayment, dataCurrentPayment,
+    fetchDetailResumeCrBayar, dataResumeCrBayar,
+    fetchDetailAkumulasi, dataAkumulasi,
+    fetchDetailListDispo, dataListDispo,
+    fetchDetailOtorize, dataOtorize,
+    submitApprove,
+  } = useApprovalStore()
+
+  useEffect(() => {
+    if (!caseData) {
+      setIsPageLoading(false);
+      return;
+    }
+
+    const loadData = async () => {
+      setIsPageLoading(true);
+      const idKorban = caseData?.idKorbanKecelakaan || ''
+      const idTlRegister = caseData?.idTlRegister || ''
+
+      try {
+        await Promise.all([
+          fetchDataApprove(idKorban, idTlRegister),
+          fetchDetailResumeTL(idTlRegister),
+          fetchDetailCurrentPayment(idTlRegister),
+          fetchDetailResumeCrBayar(idTlRegister),
+          fetchDetailAkumulasi(idTlRegister),
+          fetchDetailListDispo(idTlRegister),
+          fetchDetailOtorize(idTlRegister)
+        ]);
+      } catch (error) {
+        console.error("Gagal mengambil data:", error);
+      } finally {
+        setIsPageLoading(false);
+      }
+    };
+
+    loadData();
+
+  }, [caseData]);
+  
+  const idRegisterItem = dataResumeTL?.find(item => item.columns === 'ID Register');
+  const idRegisterValue = idRegisterItem ? idRegisterItem.cols : '-';
+
+  const dataResumeTLClean = (dataResumeTL || [])
+    .filter(item => item.columns !== 'ID Register')
+    .map(item => ({
+      label: item.columns,
+      value: item.cols
+    }));
+
+  const dataCurrentPaymentClean = (dataCurrentPayment || [])
+    .map(item => ({
+      label: item.columns,
+      value: item.cols
+    }))
+  
+  const dataResumeCrBayarClean = (dataResumeCrBayar || [])
+    .map(item => ({
+      label: item.columns,
+      value: item.cols
+    }))
+  
+  const dataAkumulasiClean = (dataAkumulasi || [])
+    .map(item => ({
+      label: item.cidera,
+      value: item.total,
+      subvalue: item.akumulasi
+    }))
+  
+  const dataListDispoClean = (dataListDispo || [])
+    .map(item => ({
+      role: item.dariDesc,
+      msg: item.disposisi,
+      date: item.tglDisposisi
+    }))
+
+  const hasOtorizeData = dataOtorize && dataOtorize.length > 0 // check are otorize data is available
+  const dataOtorizeClean = (dataOtorize || []).reduce((acc, curr) => {
+    const key = curr.columns
+    const val = curr.cols
+    if (key) acc[key] = val
+    return acc
+  }, {})
+
+  // prepare the initial data for form process
+  const initialFormData = hasOtorizeData ? {
+    prosesPengajuan:  dataOtorizeClean['prosesPengajuan'],
+    disposisi: '', 
+  } : null
+
+  // lock the form if the data is available
+  const isFormActive = hasOtorizeData ? false : showProses
+
+  const handleProsesApproval = async () => {
+    setShowModal(false) 
+    const payload = {
+      statusApprove: formDataToSubmit?.prosesPengajuan || '',
+      disposisi: formDataToSubmit?.disposisi || '',
+      noBerkas: dataApprove?.noBerkas || '',
+      tlFlag: dataApprove?.tlFlag || '',
+      noRegister: dataApprove?.noRegister || '',
+      idTlRegister: dataApprove?.idTlRegister || '',
+      isMab: dataApprove?.isMab || '',
+      isiSurat: dataApprove?.isiSurat || '',
+      activeUserId: user?.attribute1 || 'SYSTEM',
+      activeUserLvl: user?.levelKantor || '1',
+    }
+    
+    const result = await submitApprove(payload)
+    if (result.success) {
+      toast.success(result.message)
+      navigate(-1) 
+    } else {
+      toast.error(
+        <div className="whitespace-pre-line leading-relaxed text-[0.875rem]">
+          {result.message}
+        </div>,
+        { duration: 5000 }
+      )
     }
   }
 
-  const dummyFormData = {
-    prosesPengajuan: 'selanjutnya',
-    kembalikanKe: '',
-    kesimpulan: 'terjamin',
-    otorisasi: 'dibayar',
-    jenisPembayaran: 'normal',
-    tanggal: new Date(), 
-    disposisi: ''
+  if (isPageLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20">
+        <div className="w-10 h-10 border-4 border-[#004c98] border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    )
   }
 
-  return (
-      // main content wrapper
+  return (    
+    <>      
+      {/* main content wrapper */}
       <div className="px-[1.25rem] py-[1.25rem] flex flex-col gap-[1.25rem]">
-        {/* render the main case info card */}
+        {/* case info card */}
         <ApprovalCaseInfoCardRegister
-          registerId={data.registerId}
-          date={data.date}
-          registerType={data.registerType}
-          name={data.name}
-          paymentType={data.paymentType}
-          caseType={data.caseType}
+          {...dataApprove}
+          cideraDesc={caseData.cideraDesc}
         />
 
-        {/* render the status badge */}
-        <ApprovalStatusBadgeRegister status={data.status} />
+        {/* status badge */}
+        <ApprovalStatusBadgeRegister 
+          {...caseData} 
+        />
 
-        {/* temporary register card with routing to mab */}
-        <ApprovalRegisterSementaraCard 
-          onOpenPengantarMAB={() =>  navigate(routePath.DOKUMEN_MAB) }
+        {/* register sementara card */}
+        <ApprovalRegisterSementaraCard
+          idRegister={idRegisterValue}
+          dataResumeTL={dataResumeTLClean}
+          dataResumeCrBayar={dataResumeCrBayarClean}
+          dataCurrentPayment={dataCurrentPaymentClean} 
+          dataAkumulasi={dataAkumulasiClean}
+          onOpenPengantarMAB={dataApprove.isMab === 'N' ? 
+            null : () => navigate(routePath.DOKUMEN_MAB, { state: { caseData: dataApprove }})
+          }
         />
 
         {/* display disposition notes/history */}
-        <DisposisiCard/>
+        <DisposisiCard
+          data={dataListDispoClean}
+        />
 
-        {/* document actions like view/download */}
+        {/* document actions */}
         <AksiDokumenCard
           onDataDetailPengajuanClick={() => navigate(routePath.DATA_DETAIL_PENGAJUAN)}
           onDataDokumenClick={() => navigate(routePath.DATA_DOKUMEN)}
         />
 
-        {/* the actual form for processing the approval */}
+        {/* form for processing the approval */}
         <ApprovalFormProcessRegister 
-          showProses={showProses}
-          initialData={showProses ? null : dummyFormData}
-          onSubmit={() => setShowModal(true)}
+          showProses={isFormActive}
+          initialData={initialFormData}
+          onSubmit={(data) => {
+            setFormDataToSubmit(data)
+            setShowModal(true)
+          }}
         />
 
+        {/* modal confirmation */}
         <ModalConfirmation
           isOpen={showModal}
           onClose={() => setShowModal(false)}
@@ -126,16 +244,13 @@ export default function DetailApprovalRegister({ caseData }) {
             <Button 
               variant="primary" 
               width="full" 
-              onClick={() => {
-                  setShowModal(false) 
-                  toast.success('Approval Berhasil di Simpan')
-                }
-              }
+              onClick={handleProsesApproval}
             >
               Ya, lanjutkan
             </Button>
           }
         />
       </div>
+    </>
   )
 }

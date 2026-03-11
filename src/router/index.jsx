@@ -57,7 +57,7 @@ export default function AppRouter() {
         <Route path={routePath.LOGIN} element={
           <PublicRoute>
             <LoginFlow onLoginComplete={(user) => {
-              toast.success(`Selamat datang, ${user?.USER_NAME || 'User'}!`)
+              toast.success(`Selamat datang, ${user?.userName || 'User'}!`)
               navigate('/', { replace: true })
             }} />
           </PublicRoute>

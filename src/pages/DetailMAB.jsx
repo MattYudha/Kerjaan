@@ -1,5 +1,5 @@
 import { useLayoutEffect, useContext, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 // import layout context
 import { LayoutContext } from '../contexts/LayoutContext'
@@ -9,14 +9,8 @@ import EditorCard from '../components/global/EditorCard'
 import ActionFeedbackOverlay from '../components/global/ActionFeedbackOverlay'
 
 export default function DetailMAB() {
-  const[showFeedbackOverlay, setShowFeedbackOverlay] = useState(false)
-  const[text, setText] = useState('')
-
-  const navigate = useNavigate()
-  
   // -- start of header setup
   const { updateHeader } = useContext(LayoutContext)
-  
   useLayoutEffect(() => {
     // update the global header title when this component mounts
     updateHeader(
@@ -24,6 +18,13 @@ export default function DetailMAB() {
     )
   }, [updateHeader])
   // -- end of header setup
+  
+  const navigate = useNavigate()
+  const location = useLocation();
+  const caseData = location.state.caseData || {}
+
+  const[showFeedbackOverlay, setShowFeedbackOverlay] = useState(false)
+  const[text, setText] = useState(caseData.isiSurat || '')
 
   return (
     // main content wrapper

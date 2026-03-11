@@ -5,26 +5,23 @@ import Badge from '../../global/Badge'
 import CideraDescriptionBadge from '../../global/CideraDescriptionBadge'
 
 export default function ApprovalCaseCardRegister({
-  registerId,
-  name,
-  type = 'LL', 
-  jenisTL = '-', 
+  noRegister,
+  namaKorban,
+  cideraDesc = 'LL', 
+  tindakLanjut = '-', 
   tglKejadian,
   tglTindakLanjut,
-  statusDesc,
-  
-  // click handlers
+  statusProsesDesc,
   onProsesClick, 
   onViewClick,   
   onDokumenRegisterClick,
-
-  // logic for showing the action button
-  showProses = false
+  statusProses
 }) {
-  const isLL = type === 'LL'
+  const isLL = cideraDesc === 'LL'
+  const showProses = statusProses === 'SA' ? true : false
   
   // check if status is done to update the styling
-  const isSelesai = statusDesc?.toLowerCase() === 'selesai'
+  const isSelesai = statusProsesDesc?.toLowerCase() === 'selesai'
 
   return (
     <div className="bg-white rounded-[1rem] shadow-sm border-l-[6px] border-[#004c98] overflow-hidden p-4 flex flex-col gap-[0.575rem] relative hover:shadow-[0_0.25rem_0.75rem_rgba(0,0,0,0.05)] transition-shadow">
@@ -32,23 +29,23 @@ export default function ApprovalCaseCardRegister({
       {/* top section with id and type badge */}
       <div className="flex justify-between items-center">
         <Badge className='font-medium'>
-          {registerId}
+          {noRegister}
         </Badge>
         
         {/* background color depends on the type */}
         <CideraDescriptionBadge variant={isLL ? "info" : "danger"}>
-          {type}
+          {cideraDesc}
         </CideraDescriptionBadge>
       </div>
 
       {/* name and follow-up type info */}
       <div className="flex flex-col gap-[0.25rem] pl-2">
         <h3 className="font-medium text-[1rem] text-[#525252] tracking-[-0.002rem] truncate">
-          {name}
+          {namaKorban}
         </h3>
         
         <p className="italic font-medium text-[0.875rem] text-[#a7aaac]">
-          Jenis TL: {jenisTL}
+          Jenis TL: {tindakLanjut}
         </p>
       </div>
 
@@ -77,7 +74,7 @@ export default function ApprovalCaseCardRegister({
         align="left"
         variant={isSelesai ? 'success' : 'info'}
       >
-        <strong>{statusDesc}</strong>
+        <strong>{statusProsesDesc}</strong>
       </Badge>
       
 

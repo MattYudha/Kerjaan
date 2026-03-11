@@ -27,54 +27,45 @@ import useAuthStore from '../../stores/authStore'
 // import icons
 import { TbCalendar, TbCalendarSearch } from 'react-icons/tb'
 
+// import helpers
+import { formatDateShort, formatDateApi } from '../../utils/helpers'
+
 // import dummy data
 import { STATIC_STATUS_OPTIONS_APPROVAL, DUMMY_GL, DUMMY_JRCARE, DUMMY_PENGAJUAN } from '../../services/data/dummyData'
-
-function formatDate(date) {
-  if (!date) return ''
-  const day = date.getDate().toString().padStart(2, '0')
-  const month = (date.getMonth() + 1).toString().padStart(2, '0')
-  const year = date.getFullYear().toString().slice(-2)
-  return `${day}/${month}/${year}`
-}
-
-function formatForApi(date) {
-  if (!date) return ''
-  const day = date.getDate().toString().padStart(2, '0')
-  const month = (date.getMonth() + 1).toString().padStart(2, '0')
-  const year = date.getFullYear()
-  return `${day}/${month}/${year}`
-}
-
-const ITEMS_PER_PAGE = 8
 
 export default function ListApproval({ onViewCase }) {
   const navigate = useNavigate();
   const { updateHeader } = useContext(LayoutContext)
   
   const { user } = useAuthStore()
-  // const { cases, isLoading, fetchCases } = useApprovalStore()
-  const { cases, isLoading, fetchCases, savedFilters, setSavedFilters, savedScroll, setSavedScroll } = useApprovalStore()
+  const { 
+    cases, 
+    isLoading, 
+    savedFilters, 
+    setSavedFilters, 
+    savedScroll, 
+    setSavedScroll, 
+
+    fetchGl,
+    fetchRegister, 
+    fetchPengajuan, 
+    fetchJrcareVerifikasi, 
+  } = useApprovalStore()
+
   const { startDate, endDate, statusFilter, searchValue } = savedFilters;
 
   // create a ref to mark the top of the component
   const topRef = useRef(null)
 
-  // const [startDate, setStartDate] = useState(null)
-  // const [endDate, setEndDate] = useState(null)
-  const [activeDatePicker, setActiveDatePicker] = useState(null)
-  // const [searchValue, setSearchValue] = useState('')
-  // const [statusFilter, setStatusFilter] = useState('') 
-
   const [showJrModal, setShowJrModal] = useState(false)
   const [selectedJrCase, setSelectedJrCase] = useState(null)
 
+  const [activeDatePicker, setActiveDatePicker] = useState(null)
   const [currentPage, setCurrentPage] = useState(1)
 
   useEffect(() => {
     setCurrentPage(1)
   }, [searchValue, statusFilter, startDate, endDate])
-
 
   // effect to scroll to top whenever page changes
   useEffect(() => {
@@ -92,27 +83,46 @@ export default function ListApproval({ onViewCase }) {
 
 
   useEffect(() => {
-    if (statusFilter.startsWith('REG_') && startDate && endDate && user?.ATTRIBUTE1) {
-      const apiTglAwal = formatForApi(startDate)
-      const apiTglAkhir = formatForApi(endDate)
-      fetchCases(user.ATTRIBUTE1, apiTglAwal, apiTglAkhir)
+    if (startDate && endDate && user?.attribute1) {
+      const apiTglAwal = formatDateApi(startDate)
+      const apiTglAkhir = formatDateApi(endDate)
+      const apiUsername = user?.userName || ''
+      const apiUserActive = user?.login
+      const kodeKantor = user?.attribute1
+
+      if (statusFilter.startsWith('REG_')) {
+        fetchRegister(kodeKantor, apiTglAwal, apiTglAkhir)
+      } 
+      else if (statusFilter.startsWith('AJU_')) {
+        fetchPengajuan(kodeKantor, apiTglAwal, apiTglAkhir, apiUsername)
+      } 
+      else if (statusFilter === 'JR_VERIF') {
+        fetchJrcareVerifikasi(kodeKantor, apiTglAwal, apiTglAkhir)
+      } 
+      else if (statusFilter.startsWith('GL_')) {
+        fetchGl(kodeKantor, apiTglAwal, apiTglAkhir, apiUserActive)
+      }
     }
-  }, [startDate, endDate, statusFilter, user?.ATTRIBUTE1, fetchCases]) 
+  }, [startDate, endDate, statusFilter, user, fetchRegister, fetchPengajuan, fetchJrcareVerifikasi, fetchGl])
 
   const handleSearch = (e) => setSavedFilters({ searchValue: e.target.value })
   const handleClearSearch = () => setSavedFilters({ searchValue: '' })
   const handleStatusChange = (value) => setSavedFilters({ statusFilter: value })
 
-  let sourceData = [];
-  if (statusFilter.startsWith('REG_')) {
+  let sourceData = []
+  if (statusFilter?.startsWith('REG_') || statusFilter === 'AJU_SEMUA' || statusFilter === 'JR_VERIF' || statusFilter?.startsWith('GL_')) {
     sourceData = cases;
-  } else if (statusFilter.startsWith('JR_')) {
-    sourceData = DUMMY_JRCARE;
+  } 
+  // still used dummy data
+  else if (statusFilter.startsWith('JR_')) {
+    sourceData = DUMMY_JRCARE
   } else if (statusFilter.startsWith('AJU_')) {
-    sourceData = DUMMY_PENGAJUAN;
-  } else if (statusFilter.startsWith('GL_')) {
-    sourceData = DUMMY_GL;
-  }
+    sourceData = DUMMY_PENGAJUAN
+  } 
+  
+  // else if (statusFilter.startsWith('GL_')) {
+  //   sourceData = DUMMY_GL
+  // }
 
   const filteredCases = sourceData.filter((caseItem) => {
     if (searchValue) {
@@ -124,13 +134,22 @@ export default function ListApproval({ onViewCase }) {
       if (!matchesSearch) return false
     }
 
-    if (statusFilter === 'REG_PROSES' || statusFilter === 'GL_OTORISASI') {
-      if (!caseItem.showProses) return false
+    if (statusFilter === 'REG_PROSES') {
+      if (caseItem.statusProses !== 'SA') return false
+    }
+  
+    if (statusFilter === 'AJU_PROSES') {
+      if (caseItem.statusProses !== 'BA') return false
+    }
+
+    if (statusFilter === 'GL_OTORISASI') {
+      if (!caseItem.statusOto?.startsWith('OTORIZE')) return false
     }
 
     return true
   })
-
+  
+  const ITEMS_PER_PAGE = 8
   const totalPages = Math.ceil(filteredCases.length / ITEMS_PER_PAGE)
   const paginatedCases = filteredCases.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
@@ -149,7 +168,7 @@ export default function ListApproval({ onViewCase }) {
               className="flex-1 px-[0.75rem] py-[0.5rem] flex items-center justify-between gap-[0.5rem] hover:bg-white/5 transition-colors"
             >
               <span className="text-[0.625rem] text-[#bed0ff] truncate text-left">
-                {startDate ? formatDate(startDate) : 'Tgl Awal'}
+                {startDate ? formatDateShort(startDate) : 'Tgl Awal'}
               </span>
               <TbCalendar className="w-[1rem] h-[1rem] text-[#bed0ff] shrink-0"/>
             </button>
@@ -159,7 +178,7 @@ export default function ListApproval({ onViewCase }) {
               className="flex-1 px-[0.75rem] py-[0.5rem] flex items-center justify-between gap-[0.5rem] hover:bg-white/5 transition-colors"
             >
               <span className="text-[0.625rem] text-[#bed0ff] truncate text-left">
-                {endDate ? formatDate(endDate) : 'Tgl Akhir'}
+                {endDate ? formatDateShort(endDate) : 'Tgl Akhir'}
               </span>
               <TbCalendarSearch className="w-[1rem] h-[1rem] text-[#bed0ff] shrink-0" />
             </button>
@@ -202,7 +221,7 @@ export default function ListApproval({ onViewCase }) {
              <div className="bg-white rounded-[0.75rem] shadow-sm p-[2rem] text-center text-[#8f9395]">
                Silahkan pilih Periode Tanggal dan Status untuk menampilkan data.
             </div>
-          ) : (isLoading && statusFilter.startsWith('REG_')) ? (
+          ) : (isLoading ) ? (
             <div className="flex flex-col items-center justify-center py-20">
               <div className="w-10 h-10 border-4 border-[#004c98] border-t-transparent rounded-full animate-spin"></div>
             </div>
@@ -217,9 +236,9 @@ export default function ListApproval({ onViewCase }) {
                   <ApprovalCaseCardRegister
                     key={caseItem.id}
                     {...caseItem}
-                    onViewClick={() => navigate(routePath.APPROVAL_DETAIL_REGISTER, { state: { ...caseItem, caseData: caseItem }})}
-                    onProsesClick={() => navigate(routePath.APPROVAL_DETAIL_REGISTER, { state: { ...caseItem, caseData: caseItem }})}
-                    onDokumenRegisterClick={() => navigate(routePath.KELENGKAPAN_DOKUMEN_REGISTER, { state: { ...caseItem, caseData: caseItem}})}
+                    onViewClick={() => navigate(routePath.APPROVAL_DETAIL_REGISTER, { state: { caseData: caseItem }})}
+                    onProsesClick={() => navigate(routePath.APPROVAL_DETAIL_REGISTER, { state: { caseData: caseItem }})}
+                    onDokumenRegisterClick={() => navigate(routePath.KELENGKAPAN_DOKUMEN_REGISTER, { state: { caseData: caseItem }})}
                   />
                 )
               } 
@@ -229,8 +248,8 @@ export default function ListApproval({ onViewCase }) {
                     key={caseItem.id}
                     {...caseItem}
                     onConfirm={() => {
-                        setSelectedJrCase(caseItem); 
-                        setShowJrModal(true);        
+                      setSelectedJrCase(caseItem)
+                      setShowJrModal(true)
                     }}
                   />
                 )
@@ -239,9 +258,9 @@ export default function ListApproval({ onViewCase }) {
                 return (
                   <ApprovalCaseCardPengajuan
                     key={caseItem.id}
-                    {...caseItem}
-                    onViewClick={() => navigate(routePath.APPROVAL_DETAIL_PENGAJUAN, { state: { ...caseItem, caseData: caseItem }})}
-                    onProsesClick={() => navigate(routePath.APPROVAL_DETAIL_PENGAJUAN, { state: { ...caseItem, caseData: caseItem }})}
+                    {...caseItem} 
+                    onProsesClick={() => navigate(routePath.APPROVAL_DETAIL_PENGAJUAN, { state: { caseData: caseItem } })}
+                    onViewClick={() => navigate(routePath.APPROVAL_DETAIL_PENGAJUAN, { state: { caseData: caseItem } })}
                   />
                 )
               } 
@@ -250,8 +269,8 @@ export default function ListApproval({ onViewCase }) {
                   <ApprovalCaseCardGL
                     key={caseItem.id}
                     {...caseItem}
-                    onViewClick={() => navigate(routePath.APPROVAL_DETAIL_GL)}
-                    onProsesClick={() => navigate(routePath.APPROVAL_DETAIL_GL, { state: { ...caseItem } })}
+                    onViewClick={() => navigate(routePath.APPROVAL_DETAIL_GL, { state: { caseData: caseItem } })}
+                    onProsesClick={() => navigate(routePath.APPROVAL_DETAIL_GL, { state: { caseData: caseItem } })}
                   />
                 )
               }
@@ -260,17 +279,19 @@ export default function ListApproval({ onViewCase }) {
           )}
         </div>
       </div>
-
-      <div className="sticky bottom-0 z-40 mt-auto flex flex-col shadow-[0_-4px_15px_rgba(0,0,0,0.04)]">
-        {/* Pagination */}
-        <div className="bg-white px-[1.5rem] flex items-center justify-between">
-          <Pagination
-            currentPage={currentPage} 
-            totalPages={totalPages} 
-            onPageChange={(page) => setCurrentPage(page)} 
-          />
-        </div>
-      </div>
+      
+      {!isLoading && 
+        <div className="sticky bottom-0 z-40 mt-auto flex flex-col shadow-[0_-4px_15px_rgba(0,0,0,0.04)]">
+          {/* Pagination */}
+          <div className="bg-white px-[1.5rem] flex items-center justify-between">
+            <Pagination
+              currentPage={currentPage} 
+              totalPages={totalPages} 
+              onPageChange={(page) => setCurrentPage(page)} 
+            />
+          </div>
+        </div>      
+      }
 
       {/* modals */}
       <DatePickerModal
@@ -290,10 +311,14 @@ export default function ListApproval({ onViewCase }) {
       />
 
       <ApprovalConfirmationModalJrCare
+        caseData={selectedJrCase}
         show={showJrModal}
-        onClose={() => setShowJrModal(false)}
-        onDetailClick={() => navigate(routePath.DATA_DETAIL_PENGAJUAN)}
-        onDokumenClick={() => navigate(routePath.DATA_DOKUMEN)}
+        onClose={() => {
+            setShowJrModal(false),
+            setSelectedJrCase(null)
+        }}
+        onDetailClick={() => navigate(routePath.DATA_DETAIL_PENGAJUAN, { state: { caseData: selectedJrCase } })}
+        onDokumenClick={() => navigate(routePath.DATA_DOKUMEN, { state: { caseData: selectedJrCase } })}
       />
     </div>
   )

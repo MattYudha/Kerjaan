@@ -73,7 +73,7 @@ export default function OtorisasiFormProcessRegister({ onSubmit, showProses = tr
                 
                 <div className="border-l-[4px] border-[#eec572] bg-gradient-to-r from-[#fbf2e4] to-white px-[0.5rem] py-[0.125rem]">
                     <span className="font-bold text-[0.875rem] text-[#525252] tracking-wide">
-                        APPROVAL
+                        OTORISASI
                     </span>
                 </div>
 

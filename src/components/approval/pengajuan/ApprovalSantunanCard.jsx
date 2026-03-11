@@ -1,44 +1,90 @@
 import { Accordion, AccordionTab } from 'primereact/accordion'
 import { TabView, TabPanel } from 'primereact/tabview'
-import { TbFileText, TbWallet, TbBuildingBank, TbListNumbers, TbUser, TbThumbUp, TbStack2, TbFileInvoice, TbBandage, TbDisabled, TbGrave, TbAmbulance, TbSquareRoundedPlus} from 'react-icons/tb'
+import { TbFileText, TbWallet } from 'react-icons/tb'
+
+// import helpers
+import { getIconForLabel, getColorClassForLabel, stripHtml, formatRupiah } from '../../../utils/helpers';
 
 // --- sub-components ---
 
 // reusable row for details list
 const InfoRow = ({ icon: Icon, label, value }) => (
-  <div className="flex items-start justify-between py-[0.5rem]">
+  <div className="flex items-start justify-between py-[0.5rem] border-b border-[#F4F4F4] last:border-0">
     <div className="flex items-center gap-[0.5rem] text-[#a7aaac]">
-      <Icon className="w-[1.125rem] h-[1.125rem] stroke-[1.5px]" />
+      {/* Fallback ke div kosong kalau icon ngga ada biar ngga crash */}
+      {Icon ? <Icon className="w-[1.125rem] h-[1.125rem] stroke-[1.5px]" /> : <div className="w-[1.125rem] h-[1.125rem]" />}
       <span className="text-[0.75rem] font-medium">{label}</span>
     </div>
     <span className="font-semibold text-[0.75rem] text-[#525252] text-right max-w-[60%]">
-      {value}
+      {stripHtml(value)}
     </span>
   </div>
 )
 
 // specific styled green fund card for santunan
-const FundCardSantunan = ({ type, amount, icon: Icon }) => (
-  <div className="flex items-center justify-between p-[0.75rem] rounded-[0.75rem] border bg-[#f0f9f5] border-[#dcefe5] mb-[1rem]">
-    <div className="flex flex-col gap-0.5">
-      <span className="text-[0.75rem] text-[#2ba189]">{type}</span>
-      <span className="font-bold text-[0.875rem] text-[#2ba189]">{amount}</span>
+// const FundCardSantunan = ({ type, amount, icon: Icon }) => (
+//   <div className="flex items-center justify-between p-[0.75rem] rounded-[0.75rem] border bg-[#f0f9f5] border-[#dcefe5] mb-[1rem] shadow-sm">
+//     <div className="flex flex-col gap-0.5">
+//       <span className="text-[0.75rem] text-[#2ba189]">{type}</span>
+//       <span className="font-bold text-[0.875rem] text-[#2ba189]">{formatRupiah(amount)}</span>
+//     </div>
+//     <div className="w-[2rem] h-[2rem] rounded-[0.5rem] flex items-center justify-center bg-[#67c3a9] shadow-sm">
+//       {Icon ? <Icon className="w-[1.25rem] h-[1.25rem] text-white stroke-[2px]" /> : <TbWallet className="w-[1.25rem] h-[1.25rem] text-white stroke-[2px]" />}
+//     </div>
+//   </div>
+// )
+
+const FundCardSantunan = ({ type, amount, icon: Icon, colorClass }) => {
+  const colors = {
+    purple: {
+      card: 'bg-[#f4ebfe] text-[#7a41ce] border-transparent',
+      iconBox: 'bg-[#7a41ce]'
+    },
+    blue: {
+      card: 'bg-[#f0f7ff] text-[#0880e7] border-transparent',
+      iconBox: 'bg-[#0880e7]'
+    },
+    red: {
+      card: 'bg-[#fef2f2] text-[#ef4444] border-transparent',
+      iconBox: 'bg-[#ef4444]'
+    },
+    green: {
+      card: 'bg-[#f2fbf5] text-[#81c2a0] border-transparent',
+      iconBox: 'bg-[#81c2a0]'
+    },
+    yellow: {
+      card: 'bg-[#fffbeb] text-[#d97706] border-transparent',
+      iconBox: 'bg-[#d97706]'
+    },
+    mocca: {
+      card: 'bg-[#fbf7f3] text-[#854d0e] border-transparent',
+      iconBox: 'bg-[#854d0e]'
+    }
+  }
+
+  const selectedColor = colors[colorClass] || colors.blue; // default blue
+
+  return (
+    <div className={`flex items-center justify-between p-[0.75rem] rounded-[0.4rem] border ${selectedColor.card} mb-[0.625rem] shadow-md`}>
+      <div className="flex flex-col">
+        <span className="text-[0.75rem] mb-[0.125rem]">{type}</span>
+        <span className="font-bold text-[0.875rem]">{formatRupiah(amount)}</span>
+      </div>
+      
+      <div className={`w-[2rem] h-[2rem] rounded-[0.5rem] flex items-center justify-center shadow-sm ${selectedColor.iconBox}`}>
+        <Icon className="w-[1.25rem] h-[1.25rem] text-white" />
+      </div>
     </div>
-    {/* solid color icon block */}
-    <div className="w-[2rem] h-[2rem] rounded-[0.5rem] flex items-center justify-center bg-[#67c3a9] shadow-sm">
-      <Icon className="w-[1.25rem] h-[1.25rem] text-white stroke-[2px]" />
-    </div>
-  </div>
-)
+  )
+}
 
 // card specifically for the accumulation tab
-// eslint-disable-next-line no-unused-vars
 const AccumulationCard = ({ title, akumulasi, amount, icon: Icon, active }) => {
   return (
     <div className="flex items-center justify-between p-[0.75rem] bg-white rounded-[0.75rem] border border-[#f4f6f8] shadow-[0_2px_8px_rgba(0,0,0,0.04)] mb-[0.625rem]">
       <div className="flex items-center gap-[0.75rem]">
         <div className={`w-[2.25rem] h-[2.25rem] rounded-[0.5rem] flex items-center justify-center ${active ? 'bg-[#f0f7ff]' : 'bg-[#f4f6f8]'}`}>
-          <Icon className={`w-[1.25rem] h-[1.25rem] ${active ? 'text-[#0880e7]' : 'text-[#a7aaac]'}`} />
+          {Icon && <Icon className={`w-[1.25rem] h-[1.25rem] ${active ? 'text-[#0880e7]' : 'text-[#a7aaac]'}`} />}
         </div>
         <div className="flex flex-col">
           <span className={`font-bold text-[0.75rem] ${active ? 'text-[#323638]' : 'text-[#525252]'}`}>{title}</span>
@@ -46,7 +92,7 @@ const AccumulationCard = ({ title, akumulasi, amount, icon: Icon, active }) => {
         </div>
       </div>
       <span className={`font-bold text-[0.875rem] ${active ? 'text-[#004c98]' : 'text-[#525252]'}`}>
-        {amount}
+        {formatRupiah(amount)}
       </span>
     </div>
   )
@@ -54,14 +100,9 @@ const AccumulationCard = ({ title, akumulasi, amount, icon: Icon, active }) => {
 
 // --- main component ---
 export default function ApprovalSantunanCard({
-  // default props matching the provided design
-  fundType = 'Luka-luka',
-  fundAmount = 'Rp 1.100.000,-',
-  namaBank = 'BDP JAWA TIMUR',
-  noRekening = '12345678',
-  namaPemilik = 'Muhammad Abdul',
-  rekomendasi = 'DIBAYAR',
-  otorisasi = 'DIBAYAR'
+  dataCurrentPayment = [], 
+  dataResumeCrBayar = [], 
+  dataAkumulasi = [] 
 }) {
 
   // custom header for the accordion
@@ -77,7 +118,6 @@ export default function ApprovalSantunanCard({
   )
 
   return (
-    // main card wrapper
     <div className="bg-white rounded-[1.25rem] shadow-[0_2px_12px_rgba(0,0,0,0.04)] overflow-hidden">
       
       <Accordion activeIndex={0} pt={{ root: { className: 'border-none' } }}>
@@ -86,7 +126,6 @@ export default function ApprovalSantunanCard({
           pt={{
             root: { className: 'border-none' },
             header: { className: 'border-none' },
-            // move chevron to the right side
             headerAction: { className: 'bg-white border-none px-[1.25rem] py-[1.25rem] flex flex-row-reverse justify-between w-full hover:bg-gray-50 focus:shadow-none transition-colors' },
             headerIcon: { className: 'w-[1.25rem] h-[1.25rem] text-[#323638] ml-0 stroke-[2px]' }, 
             content: { className: 'px-[1.25rem] pb-[1.25rem] pt-0 border-none bg-white' }
@@ -119,20 +158,35 @@ export default function ApprovalSantunanCard({
             >
               <div className="flex flex-col animate-splash-fade-in">
                 
-                {/* highlight fund card */}
-                <FundCardSantunan 
-                  type={fundType} 
-                  amount={fundAmount} 
-                  icon={TbWallet} 
-                />
+                {/* current payment section rendered as green fund card */}
+                {dataCurrentPayment.length > 0 ? (
+                  dataCurrentPayment.map((item, index) => (
+                    <FundCardSantunan 
+                      key={index} 
+                      type={item.label} 
+                      amount={item.value} 
+                      icon={getIconForLabel(item.label)} 
+                      colorClass={getColorClassForLabel(item.label)}
+                    />
+                  ))
+                ) : (
+                  <span className="text-xs text-gray-400 italic py-2">Tidak ada data pembayaran</span>
+                )}
 
-                {/* general details list */}
-                <div className="flex flex-col gap-1">
-                  <InfoRow icon={TbBuildingBank} label="Nama Bank" value={namaBank} />
-                  <InfoRow icon={TbListNumbers} label="No. Rekening" value={noRekening} />
-                  <InfoRow icon={TbUser} label="Nama Pemilik" value={namaPemilik} />
-                  <InfoRow icon={TbThumbUp} label="Rekomendasi" value={rekomendasi} />
-                  <InfoRow icon={TbStack2} label="Otorisasi" value={otorisasi} />
+                {/* resume cara bayar list */}
+                <div className="flex flex-col mt-[0.25rem]">
+                  {dataResumeCrBayar.length > 0 ? (
+                    dataResumeCrBayar.map((item, index) => (
+                      <InfoRow 
+                        key={index} 
+                        icon={getIconForLabel(item.label)} 
+                        label={item.label} 
+                        value={item.value} 
+                      />
+                    ))
+                  ) : (
+                    <span className="text-xs text-gray-400 italic py-2">Tidak ada data detail cara bayar</span>
+                  )}
                 </div>
 
               </div>
@@ -152,12 +206,20 @@ export default function ApprovalSantunanCard({
               }}
             >
               <div className="flex flex-col animate-splash-fade-in bg-[#f9fafb] p-[0.5rem] rounded-[0.75rem] -mx-[0.5rem]">
-                <AccumulationCard title="Meninggal" akumulasi={0} amount="Rp 0" icon={TbFileInvoice} active={false} />
-                <AccumulationCard title="Luka-luka" akumulasi={1} amount="Rp 650.000" icon={TbBandage} active={true} />
-                <AccumulationCard title="Cacat tetap" akumulasi={0} amount="Rp 0" icon={TbDisabled} active={false} />
-                <AccumulationCard title="Penguburan" akumulasi={0} amount="Rp 0" icon={TbGrave} active={false} />
-                <AccumulationCard title="Ambulance" akumulasi={0} amount="Rp 0" icon={TbAmbulance} active={false} />
-                <AccumulationCard title="P3K" akumulasi={0} amount="Rp 0" icon={TbSquareRoundedPlus} active={false} />
+                {dataAkumulasi.length > 0 ? (
+                  dataAkumulasi.map((item, index) => (
+                    <AccumulationCard 
+                      key={index}
+                      title={item.label}
+                      akumulasi={item.subvalue || 0} // Sesuaikan nama key subvalue dari parent
+                      amount={item.value}
+                      icon={getIconForLabel(item.label)}
+                      active={item.value !== 0 ? true : false}
+                    />    
+                  ))
+                ) : (
+                  <span className="text-xs text-gray-400 italic py-2 text-center">Tidak ada data akumulasi</span>
+                )}
               </div>
             </TabPanel>
 

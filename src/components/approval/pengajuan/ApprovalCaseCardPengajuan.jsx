@@ -1,23 +1,25 @@
-import { TbClock, TbEye, TbFileDots } from "react-icons/tb";
+import { TbClock, TbEye, TbFileDots } from "react-icons/tb"
 
-import Badge from "../../global/Badge";
-import Button from "../../global/Button";
-import CideraDescriptionBadge from "../../global/CideraDescriptionBadge";
-import BadgeStatus from "../../global/BadgeStatus";
+import Badge from "../../global/Badge"
+import Button from "../../global/Button"
+import CideraDescriptionBadge from "../../global/CideraDescriptionBadge"
+import BadgeStatus from "../../global/BadgeStatus"
 
 export default function ApprovalCaseCardPengajuan({
-  registerId = "2-010-00-02-00-11-2025",
-  date = "20/01/25",
-  badgeCode = "LL",
-  namaKorban = "MUHAMMAD ABDUL HARIS",
-  pemohon = "ADIT",
-  statusProses = "Proses Verifikasi JRCare (Proses Ulang)",
-  pembayaran,
+  noBerkas = "2-010-00-02-00-11-2025",
+  tglPengajuan = "20/01/25", 
+  type = "LL",               
+  namaKorban = "MUHAMMAD ABDUL HARIS", 
+  namaPemohon = "ADIT",
+  statusProsesDesc = "Proses Verifikasi JRCare (Proses Ulang)", 
+  otorisasiDesc,               
   onProsesClick, 
   onViewClick,   
-  showProses = false
+  statusProses = false
 }) {
-  const isLL = badgeCode === 'LL'
+  const isLL = type === 'LL'
+  const showProses = statusProses === 'BA' ? true : false
+
   return (
     // main container with blue left border accent
     <div className="w-full mx-auto bg-white rounded-2xl shadow-sm border border-gray-100 border-l-[6px] border-l-[#0d426b] p-3 font-sans relative">
@@ -27,19 +29,19 @@ export default function ApprovalCaseCardPengajuan({
         <div className="flex items-center gap-2 flex-wrap">
           {/* unique register id badge */}
           <Badge variant="info" className="font-bold !text-[0.7rem]">
-            {registerId}
+            {noBerkas}
           </Badge>
 
           {/* submission date display */}
           <div className="flex items-center border border-gray-200 rounded-lg px-2 py-1.5 shrink-0 gap-1.5">
             <i className="pi pi-calendar text-gray-400 text-xs"></i>
-            <span className="text-gray-500 font-bold text-[12px]">{date}</span>
+            <span className="text-gray-500 font-bold text-[12px]">{tglPengajuan}</span>
           </div>
         </div>
 
-        {/* type code badge (e.g., LL or MD) */}
+        {/* type code badge (e.g., ll or md) */}
         <CideraDescriptionBadge variant={isLL ? "info" : "danger"}>
-          {badgeCode}
+          {type}
         </CideraDescriptionBadge>
       </div>
 
@@ -60,19 +62,20 @@ export default function ApprovalCaseCardPengajuan({
         <div>
           <p className="text-gray-500 text-xs mb-0.5 font-medium">Pemohon</p>
           <h3 className="text-[#4a4a4a] font-medium text-[17px] leading-tight">
-            {pemohon}
+            {namaPemohon}
           </h3>
         </div>
       </div>
 
       <div className="flex flex-col gap-2.5">
-        {pembayaran &&
+        {/* only show if there is a payment amount */}
+        {otorisasiDesc &&
           <BadgeStatus
             variant="success"
             isGradient={false}
             icon={TbClock}
-            label="Pembayaran"
-            value={pembayaran}
+            label="Penyelesaian"
+            value={otorisasiDesc}
           />
         }
         
@@ -81,7 +84,7 @@ export default function ApprovalCaseCardPengajuan({
           isGradient={true}
           icon={TbClock}
           label="Status Proses"
-          value={statusProses}
+          value={statusProsesDesc}
         />
       </div>
 

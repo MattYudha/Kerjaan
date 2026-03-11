@@ -3,13 +3,13 @@ import Button from "../../global/Button";
 import CideraDescriptionBadge from "../../global/CideraDescriptionBadge";
 
 export default function ApprovalCaseCardJrCare({
-  registerId = '0100-2025-001371',
-  startDate = '20/01/25',
-  endDate = '21/01/25',
+  noRegister = '0100-2025-001371',
+  tglKejadian = '20/01/25',
+  tglRegister = '21/01/25',
   badgeCode = 'LL',
-  name = 'MUHAMMAD ABDUL HARIS',
-  lastAction = 'Pengajuan Selain Penerbitan Surat Jaminan',
-  status = 'Proses Konfirmasi',
+  namaKorban = 'MUHAMMAD ABDUL HARIS',
+  tindakLanjut = 'Pengajuan Selain Penerbitan Surat Jaminan',
+  confirmStatus = 'Proses Konfirmasi',
   onConfirm
 }) {
   const isLL = badgeCode === 'LL'
@@ -22,14 +22,14 @@ export default function ApprovalCaseCardJrCare({
         <div className='flex gap-2'>
             {/* unique register id badge */}
             <Badge size="sm">
-              <strong>{registerId}</strong>
+              <strong>{noRegister}</strong>
             </Badge>
 
             {/* date and time group */}
             <div className="flex items-center border border-gray-200 rounded-lg px-2 py-1.5 shrink-0">
               <div className="flex items-center gap-1.5">
                   <i className="pi pi-calendar text-gray-400 text-xs"></i>
-                  <span className="text-gray-500 font-bold text-[11px]">{startDate}</span>
+                  <span className="text-gray-500 font-bold text-[11px]">{tglKejadian}</span>
               </div>
               
               {/* small vertical divider between date and time */}
@@ -37,7 +37,7 @@ export default function ApprovalCaseCardJrCare({
               
               <div className="flex items-center gap-1.5">
                   <i className="pi pi-clock text-[#28a745] text-xs"></i>
-                  <span className="text-[#28a745] font-semibold text-xs tracking-wide">{endDate}</span>
+                  <span className="text-[#28a745] font-semibold text-xs tracking-wide">{tglRegister}</span>
               </div>
             </div>
         </div>
@@ -51,20 +51,20 @@ export default function ApprovalCaseCardJrCare({
       {/* middle row: victim name and subtitle action */}
       <div className="mb-3 pl-2">
         <h2 className="text-[#5c5c5c] font-medium text-[17px] leading-tight tracking-wide">
-          {name}
+          {namaKorban}
         </h2>
         <p className="text-[#a0a0a0] italic text-[13px] mt-0.5">
-          <strong>TL Terakhir: </strong> {lastAction}
+          <strong>TL Terakhir: </strong> {tindakLanjut}
         </p>
       </div>
 
-      {/* current status badge display */}
+      {/* current confirmStatus badge display */}
       <Badge
         size="md"
         width="full"
         align="left"
       >
-        <strong>{status}</strong>
+        <strong>{confirmStatus}</strong>
       </Badge>
 
       {/* visual separator */}

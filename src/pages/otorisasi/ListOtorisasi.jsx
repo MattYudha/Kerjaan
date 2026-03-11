@@ -30,24 +30,11 @@ import useAuthStore from '../../stores/authStore'
 // import icons
 import { TbCalendar, TbCalendarSearch, TbCheckbox } from 'react-icons/tb'
 
+// import helpers
+import { formatDateShort, formatDateApi } from '../../utils/helpers'
+
 // import dummy data
 import { STATIC_STATUS_OPTIONS_OTORISASI, DUMMY_GL, DUMMY_JRCARE, DUMMY_PENGAJUAN } from '../../services/data/dummyData'
-
-function formatDate(date) {
-  if (!date) return ''
-  const day = date.getDate().toString().padStart(2, '0')
-  const month = (date.getMonth() + 1).toString().padStart(2, '0')
-  const year = date.getFullYear().toString().slice(-2)
-  return `${day}/${month}/${year}`
-}
-
-function formatForApi(date) {
-  if (!date) return ''
-  const day = date.getDate().toString().padStart(2, '0')
-  const month = (date.getMonth() + 1).toString().padStart(2, '0')
-  const year = date.getFullYear()
-  return `${day}/${month}/${year}`
-}
 
 const ITEMS_PER_PAGE = 8
 
@@ -56,7 +43,7 @@ export default function ListOtorisasi({ onViewCase }) {
   const { updateHeader } = useContext(LayoutContext)
 
   const { user } = useAuthStore()
-  const { cases, isLoading, fetchCases, savedFilters, setSavedFilters, savedScroll, setSavedScroll } = useApprovalStore()
+  const { cases, isLoading, fetchRegister, fetchPengajuan, fetchJrcareVerifikasi, savedFilters, setSavedFilters, savedScroll, setSavedScroll } = useApprovalStore()
   
   const { startDate, endDate, statusFilter, searchValue } = savedFilters;
 
@@ -93,13 +80,24 @@ export default function ListOtorisasi({ onViewCase }) {
 
   // start to call available api
   useEffect(() => {
-    if (statusFilter.startsWith('REG_') && startDate && endDate && user?.ATTRIBUTE1) {
-      const apiTglAwal = formatForApi(startDate)
-      const apiTglAkhir = formatForApi(endDate)
-      fetchCases(user.ATTRIBUTE1, apiTglAwal, apiTglAkhir)
-    }
-  }, [startDate, endDate, statusFilter, user?.ATTRIBUTE1, fetchCases]) 
-
+      if (startDate && endDate && user?.ATTRIBUTE1) {
+        const apiTglAwal = formatDateApi(startDate);
+        const apiTglAkhir = formatDateApi(endDate);
+        const apiUsername = user?.USER_NAME || user?.LOGIN || '';
+        const kodeKantor = user?.ATTRIBUTE1;
+  
+        if (statusFilter.startsWith('REG_')) {
+          fetchRegister(kodeKantor, apiTglAwal, apiTglAkhir);
+        } 
+        else if (statusFilter.startsWith('AJU_')) {
+          fetchPengajuan(kodeKantor, apiTglAwal, apiTglAkhir, apiUsername);
+        } 
+        else if (statusFilter === 'JR_VERIF') {
+          fetchJrcareVerifikasi(kodeKantor, apiTglAwal, apiTglAkhir);
+        }
+      }
+  }, [startDate, endDate, statusFilter, user, fetchRegister, fetchPengajuan, fetchJrcareVerifikasi])
+    
   const handleSearch = (e) => setSavedFilters({ searchValue: e.target.value })
   const handleClearSearch = () => setSavedFilters({ searchValue: '' })
   const handleStatusChange = (value) => setSavedFilters({ statusFilter: value })
@@ -165,7 +163,7 @@ export default function ListOtorisasi({ onViewCase }) {
               className="flex-1 px-[0.75rem] py-[0.5rem] flex items-center justify-between gap-[0.5rem] hover:bg-white/5 transition-colors"
             >
               <span className="text-[0.625rem] text-[#bed0ff] truncate text-left">
-                {startDate ? formatDate(startDate) : 'Tgl Awal'}
+                {startDate ? formatDateShort(startDate) : 'Tgl Awal'}
               </span>
               <TbCalendar className="w-[1rem] h-[1rem] text-[#bed0ff] shrink-0"/>
             </button>
@@ -175,7 +173,7 @@ export default function ListOtorisasi({ onViewCase }) {
               className="flex-1 px-[0.75rem] py-[0.5rem] flex items-center justify-between gap-[0.5rem] hover:bg-white/5 transition-colors"
             >
               <span className="text-[0.625rem] text-[#bed0ff] truncate text-left">
-                {endDate ? formatDate(endDate) : 'Tgl Akhir'}
+                {endDate ? formatDateShort(endDate) : 'Tgl Akhir'}
               </span>
               <TbCalendarSearch className="w-[1rem] h-[1rem] text-[#bed0ff] shrink-0" />
             </button>

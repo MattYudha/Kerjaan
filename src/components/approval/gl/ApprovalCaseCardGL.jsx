@@ -3,55 +3,51 @@ import { TbEye, TbBuildingHospital, TbCircleCheck, TbFileDots, TbCalendarMonth }
 import Button from '../../global/Button'
 import Badge from '../../global/Badge'
 
-export default function ApprovalCaseCardGL({
-  registerId = "0200-2026-000012-00",
-  date = "14/01/2026",
-  name = "MUHAMMAD ABDUL HARIS",
-  loket = "0200001",
-  noSurat = "PL/R/0200/010/GL/2026",
-  hospitalName = "RSUD TANAH ABANG, JKT PUSAT",
-  usedAmount = 10000000,
-  totalLimit = 21500000,
-  status = "Jaminan Terbit",
-  showProses = false,
-  onViewClick,
-  onProsesClick
+import { formatRupiah } from '../../../utils/helpers'
 
+export default function ApprovalCaseCardGL({
+  idJaminan = "0200-2026-000012-00",
+  tglMasukRs = "14/01/2026",
+  namaKorban = "MUHAMMAD ABDUL HARIS",
+  kodeKantorJr = "0200001", //loket
+  noSuratJaminan = "PL/R/0200/010/GL/2026",
+  namaRs = "RSUD TANAH ABANG, JKT PUSAT",
+  jmlDipakai = 10000000,
+  jmlPengajuan = 21500000,
+  flagBayar = "Jaminan Terbit",
+  statusOto,
+  onViewClick,
+  onProsesClick,
 }) {
-  
-  // format number to idr
-  const formatRupiah = (number) => {
-    if (number === null || number === undefined) return "Rp0,-"
-    return "Rp" + new Intl.NumberFormat('id-ID').format(number) + ",-"
-  }
 
   // calculate limit percentage
-  const percentageNum = totalLimit > 0 ? Math.round((usedAmount / totalLimit) * 100) : 0
+  const percentageNum = jmlPengajuan > 0 ? Math.round((jmlDipakai / jmlPengajuan) * 100) : 0
   const barWidth = percentageNum + "%"
+  const showProses = statusOto?.startsWith('OTORIZE') ? true : false
 
   return (
     // main card with thick blue left border
     <div className="w-full bg-white rounded-[1rem] shadow-[0_2px_12px_rgba(0,0,0,0.04)] border border-gray-100 border-l-[6px] border-l-[#004c98] p-3 flex flex-col gap-4">
       
-      {/* top badges: id & date */}
+      {/* top badges: id & tglMasukRs */}
       <div className="flex items-center justify-between font-bold">
-        <Badge> {registerId} </Badge>
-        <Badge icon={TbCalendarMonth}> {date} </Badge>
+        <Badge> {idJaminan} </Badge>
+        <Badge icon={TbCalendarMonth}> {tglMasukRs} </Badge>
       </div>
 
       {/* patient info */}
       <div className="flex flex-col gap-1.5 mt-1">
         <h3 className="text-[#525252] font-bold text-[18px] leading-tight uppercase tracking-wide">
-          {name}
+          {namaKorban}
         </h3>
         
         {/* sub info row */}
         <div className="flex items-center gap-6 mt-1">
           <span className="text-[#a7aaac] text-[13px] font-light">
-            <span className="font-bold">Loket: </span>{loket}
+            <span className="font-bold">loket: </span>{kodeKantorJr}
           </span>
           <span className="text-[#a7aaac] text-[13px] font-light">
-            <span className="font-bold">No Surat: </span>{noSurat}
+            <span className="font-bold">No Surat: </span>{noSuratJaminan}
           </span>
         </div>
       </div>
@@ -64,7 +60,10 @@ export default function ApprovalCaseCardGL({
         width="full"
         align="left"
       >
-        <strong>Rumah Sakit:</strong> {hospitalName}
+        <div className="flex flex-wrap gap-x-1">
+          <strong>Rumah Sakit:</strong> 
+          <span>{namaRs}</span>
+        </div>
       </Badge>
 
       {/* fund usage section */}
@@ -73,8 +72,8 @@ export default function ApprovalCaseCardGL({
         
         <div className="flex items-end justify-between">
           <div className="flex items-baseline gap-1">
-            <span className="text-[#004c98] font-bold text-[18px] tracking-tight">{formatRupiah(usedAmount)}/</span>
-            <span className="text-[#a7aaac] text-[13px] font-medium">{formatRupiah(totalLimit)}</span>
+            <span className="text-[#004c98] font-bold text-[18px] tracking-tight">{formatRupiah(jmlDipakai)}/</span>
+            <span className="text-[#a7aaac] text-[13px] font-medium">{formatRupiah(jmlPengajuan)}</span>
           </div>
           
           <div className="bg-[#f0f6ff] text-[#004c98] font-bold px-3 py-0.5 rounded-full text-[13px]">
@@ -100,8 +99,9 @@ export default function ApprovalCaseCardGL({
           size="md"
           width="full"
           align="left"
+          className='!font-bold'
         >
-          {status}
+          {flagBayar}
         </Badge>
 
         {/* button component */}
